@@ -21,12 +21,14 @@ export class AgentArbitrageScanner {
   }
 
   public processOperation(payload: Record<string, unknown>, receipt?: X402Receipt): ExecutionRecord {
+    // Reject non-object or empty payloads before hashing to avoid persisting malformed records.
     if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
       throw new TypeError("[AgentArbitrageScanner] payload must be a non-null plain object");
     }
     if (Object.keys(payload).length === 0) {
       throw new Error("[AgentArbitrageScanner] payload must not be empty");
     }
+    // Guard against null/non-object receipts so status cannot be marked VERIFIED incorrectly.
     if (receipt !== undefined && (receipt === null || typeof receipt !== "object")) {
       throw new TypeError("[AgentArbitrageScanner] receipt must be a valid object when provided");
     }
@@ -48,6 +50,7 @@ export class AgentArbitrageScanner {
   }
 
   public getRecord(id: string): ExecutionRecord | undefined {
+    // Treat blank IDs as a miss rather than performing a meaningless map lookup.
     if (typeof id !== "string" || id.trim().length === 0) {
       return undefined;
     }
