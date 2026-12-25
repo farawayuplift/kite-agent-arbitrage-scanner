@@ -29,8 +29,12 @@ export class AgentArbitrageScanner {
       throw new Error("[AgentArbitrageScanner] payload must not be empty");
     }
     // Guard against null/non-object receipts so status cannot be marked VERIFIED incorrectly.
-    if (receipt !== undefined && (receipt === null || typeof receipt !== "object")) {
+    if (receipt !== undefined && (receipt === null || typeof receipt !== "object" || Array.isArray(receipt))) {
       throw new TypeError("[AgentArbitrageScanner] receipt must be a valid object when provided");
+    }
+    // A receipt without a usable transaction hash cannot prove on-chain settlement.
+    if (receipt !== undefined && (typeof receipt.txHash !== "string" || receipt.txHash.trim().length === 0)) {
+      throw new Error("[AgentArbitrageScanner] receipt must include a non-empty txHash");
     }
 
     const id = `op_${crypto.randomBytes(8).toString("hex")}`;
