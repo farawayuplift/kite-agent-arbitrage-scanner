@@ -69,3 +69,49 @@ export class AgentArbitrageScanner {
     return { totalRecords: this.records.size, verifiedCount: verified };
   }
 }
+
+/**
+ * Lightweight edge-case assertions for AgentArbitrageScanner.
+ * Kept inline to avoid introducing a new test dependency; can be invoked from a test runner.
+ */
+export function assertProcessOperationEdgeCases(scanner: AgentArbitrageScanner): void {
+  const assertThrows = (fn: () => unknown, label: string): void => {
+    let threw = false;
+    try {
+      fn();
+    } catch {
+      threw = true;
+    }
+    if (!threw) {
+      throw new Error(`[AgentArbitrageScanner] expected ${label} to throw`);
+    }
+  };
+
+  // Payload validation edge cases.
+  assertThrows(() => scanner.processOperation(null as unknown as Record<string, unknown>), "null payload");
+  assertThrows(() => scanner.processOperation([] as unknown as Record<string, unknown>), "array payload");
+  assertThrows(() => scanner.processOperation({}), "empty payload");
+
+  // Receipt validation edge cases.
+  assertThrows(
+    () => scanner.processOperation({ amount: 1 }, null as unknown as X402Receipt),
+    "null receipt",
+  );
+  assertThrows(
+    () => scanner.processOperation({ amount: 1 }, { txHash: "   " } as X402Receipt),
+    "blank txHash receipt",
+  );
+  assertThrows(
+    () => scanner.processOperation({ amount: 1 }, {} as X402Receipt),
+    "missing txHash receipt",
+  );
+
+  // Valid receipt yields a VERIFIED record; blank ID lookups miss.
+  const verified = scanner.processOperation({ amount: 1 }, { txHash: "0xabc123" } as X402Receipt);
+  if (verified.status !== "VERIFIED") {
+    throw new Error("[AgentArbitrageScanner] expected VERIFIED status for valid receipt");
+  }
+  if (scanner.getRecord("   ") !== undefined) {
+    throw new Error("[AgentArbitrageScanner] expected blank id lookup to return undefined");
+  }
+}
