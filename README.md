@@ -39,6 +39,12 @@
 [ AgentArbitrageScanner Verified Execution & State Anchor ]
 ```
 
+### Verification Flow
+
+1. **Challenge** — the gateway rejects unpaid requests with `402` and an `x402` challenge header.
+2. **Receipt** — the client signs the challenge payload on Kite Chain and echoes it back as `X-Payment-Receipt`.
+3. **Anchor** — the gateway verifies the signature, executes the operation, and returns a digest anchored on chain.
+
 ---
 
 ## 📦 Installation
@@ -64,8 +70,8 @@ const config = {
   agentId: "agent-alpha-01",
   accountAddress: "0xYourKiteAddress...",
   rpcEndpoint: "https://rpc-testnet.gokite.ai",
-  settlementThreshold: 1000000n,
-  timeoutMs: 5000,
+  settlementThreshold: 1000000n, // bigint: minimum settlement amount in base units
+  timeoutMs: 5000,               // number: RPC call timeout in milliseconds
 };
 
 // 2. Initialize the Engine
@@ -78,6 +84,7 @@ const result = engine.processOperation({
   parameters: { model: "deepseek-r1", context_window: 8192 }
 });
 
+// `payloadDigest` is the tamper-resistant digest anchored on Kite Chain
 console.log("Execution Digest:", result.payloadDigest);
 ```
 
