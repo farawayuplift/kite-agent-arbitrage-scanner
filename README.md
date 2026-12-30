@@ -66,6 +66,8 @@ npm install
 import { AgentArbitrageScanner, X402PaymentHandler } from "@farawayuplift/kite-agent-arbitrage-scanner";
 
 // 1. Configure the Agent
+//    - settlementThreshold: bigint, minimum settlement amount in base units
+//    - timeoutMs: number, RPC call timeout in milliseconds
 const config = {
   agentId: "agent-alpha-01",
   accountAddress: "0xYourKiteAddress...",
@@ -75,11 +77,15 @@ const config = {
 };
 
 // 2. Initialize the Engine
+//    `initialize()` must be awaited before any operation is processed so the
+//    engine can load its signing context and verify the RPC endpoint.
 const engine = new AgentArbitrageScanner(config, process.env.AGENT_PRIVATE_KEY!);
-engine.initialize();
+await engine.initialize();
 
 // 3. Process an autonomous task
-const result = engine.processOperation({
+//    `processOperation()` validates the action, runs the x402 handshake, and
+//    returns the execution result once the payment receipt is verified.
+const result = await engine.processOperation({
   action: "agent_inference",
   parameters: { model: "deepseek-r1", context_window: 8192 }
 });
@@ -87,6 +93,9 @@ const result = engine.processOperation({
 // `payloadDigest` is the tamper-resistant digest anchored on Kite Chain
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+> **Note:** `initialize()` and `processOperation()` are asynchronous and return promises;
+> always `await` them (or handle the returned promise) before reading `result.payloadDigest`.
 
 ---
 
