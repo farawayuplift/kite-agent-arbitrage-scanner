@@ -44,8 +44,16 @@ export class X402PaymentHandler {
    * Parse a single key=value challenge part, stripping surrounding quotes
    */
   private parseChallengePart(part: string): { key: string; val: string } | null {
-    const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
-    if (!key || val === undefined || val.length === 0) return null;
+    const separatorIndex = part.indexOf("=");
+    if (separatorIndex <= 0) return null;
+
+    const key = part.slice(0, separatorIndex).trim();
+    const val = part
+      .slice(separatorIndex + 1)
+      .trim()
+      .replace(/^"|"$/g, "");
+
+    if (!key || val.length === 0) return null;
     return { key, val };
   }
 
