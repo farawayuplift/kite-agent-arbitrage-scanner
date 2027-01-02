@@ -48,6 +48,15 @@ function runTests() {
   const expiredReceipt = handler.generateReceipt(expiredRequirement);
   assert.strictEqual(handler.verifyReceipt(expiredReceipt, expiredRequirement), false);
 
+  // Test 2c: Receipts must be rejected when the payer does not match the requirement
+  const otherHandler = new X402PaymentHandler(
+    "other-key",
+    "0x3333333333333333333333333333333333333333"
+  );
+  const mismatchedReceipt = otherHandler.generateReceipt(requirement);
+  assert.notStrictEqual(mismatchedReceipt.payer, config.accountAddress);
+  assert.strictEqual(handler.verifyReceipt(mismatchedReceipt, requirement), false);
+
   // Test 3: Verified operation processing
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assert.strictEqual(verifiedOp.status, "VERIFIED");
